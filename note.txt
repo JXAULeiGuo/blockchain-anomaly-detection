@@ -1,0 +1,58 @@
+【参数调整】
+
+时间切分/训练集定义: TRAIN_END_STEP（训练/测试时间步分界）在 trainer.py、interpretation.py、failure_analysis.py、ensemble_runner.py、gnn_trainer.py
+XGBoost 类别不平衡权重: scale_pos_weight（可手动覆写而不是自动计算）在 trainer.py、interpretation.py、failure_analysis.py、ensemble_runner.py
+XGBoost 训练轮数: n_estimators 在 trainer.py、interpretation.py、failure_analysis.py；num_boost_round 在 ensemble_runner.py
+XGBoost 树模型超参: max_depth、learning_rate、subsample、colsample_bytree 在 trainer.py、interpretation.py、failure_analysis.py
+XGBoost 训练控制: random_state / seed，n_jobs / nthread，objective（仅在 xgb.train 里显式）在 trainer.py、interpretation.py、failure_analysis.py、ensemble_runner.py
+GCN 结构: 隐层维度 32、输出类别 2 在 gnn_trainer.py
+GCN 正则化: dropout p=0.5 在 gnn_trainer.py
+GCN 类别权重: weight=[1.0, 5.0] 在 gnn_trainer.py
+GCN 优化器超参: lr=0.01、weight_decay=5e-4 在 gnn_trainer.py
+GCN 训练轮数: for epoch in range(101) 在 gnn_trainer.py
+融合/门控策略参数（推理阶段可调）: w_xgb、w_gcn、uncertainty_margin 在 ensemble_runner.py
+
+1、
+原始数据中有大量的 unknown 标签。这代表虽然我们在链上看到了这笔交易，但不知道它是不是坏人做的。
+为了训练一个分类器（XGBoost），我们暂时丢弃这些数据。如果做“半监督学习”，这些数据才是宝藏。
+
+2、
+安装依赖：
+pip install -r requirements.txt
+
+3、
+训练调参：scale_pos_weight
+调整“不确定”区间大小：uncertainty_margin
+
+4、
+trainer.py
+时间序列切分：严禁随机切分，防止“用未来的数据预测过去”。
+处理类别不平衡：自动计算并设置 scale_pos_weight。
+训练与评估：输出混淆矩阵和分类报告。
+
+5、
+特征工程 (Scheme A) + 图神经网络 (Scheme B) + 模型融合 (Scheme C)
+
+6、
+结果分析：
+维度一：模型差异性分析 (Diversity Check)
+维度二：PR-AUC (AP) 的提升
+维度三：概率分布互补 (Probability Distribution)
+
+7、
+加权平均改为 Stacking (堆叠法)
+
+8、
+执行
+python update_features_v2.py
+python gnn_trainer.py
+python ensemble_runner.py
+
+9、
+常用地址
+DATA_PATH = "/Users/zhongshan/blockchain-anomaly-detection/data/processed/elliptic_with_graph_features.csv"
+EDGE_PATH = "/Users/zhongshan/blockchain-anomaly-detection/data/raw/elliptic_txs_edgelist.csv"
+MODEL_PATH = "/Users/zhongshan/blockchain-anomaly-detection/models/gcn_model.pth"
+
+10、
+加入"Gating Mechanism" (门控机制) 或 "Conditional Ensemble" (条件集成)
