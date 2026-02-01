@@ -1,2 +1,3 @@
-data/processed/elliptic_with_graph_features.csv
+data/raw/*.csv
+data/processed/*.csv
 .DS_Store
