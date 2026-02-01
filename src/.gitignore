@@ -1,1 +1,5 @@
 data/processed/elliptic_with_graph_features.csv
+data/
+models/*.pth
+*.csv
+
